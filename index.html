@@ -480,4 +480,153 @@ const levelBadge = document.getElementById('levelBadge');
 const progressText = document.getElementById('progressText');
 const progressFill = document.getElementById('progressFill');
 const questionText = document.getElementById('questionText');
-const optionsBox = document.getElementById('
+const optionsBox = document.getElementById('optionsBox');
+const feedbackBox = document.getElementById('feedbackBox');
+const nextBtn = document.getElementById('nextBtn');
+
+function startQuiz(level) {
+  currentLevel = level;
+  currentQuestions = questions[level];
+  currentIndex = 0;
+  score = 0;
+  answered = false;
+  userAnswers = [];
+
+  startScreen.classList.add('hidden');
+  resultScreen.classList.add('hidden');
+  quizScreen.classList.remove('hidden');
+
+  levelBadge.textContent = levelNames[level];
+  levelBadge.style.background = levelColors[level];
+
+  renderQuestion();
+}
+
+function renderQuestion() {
+  answered = false;
+  feedbackBox.className = 'feedback';
+  feedbackBox.textContent = '';
+  nextBtn.disabled = true;
+
+  const q = currentQuestions[currentIndex];
+  const total = currentQuestions.length;
+
+  progressText.textContent = `السؤال ${currentIndex + 1} من ${total}`;
+  progressFill.style.width = ((currentIndex) / total * 100) + '%';
+
+  questionText.textContent = q.q;
+  optionsBox.innerHTML = '';
+
+  const letters = ['أ', 'ب', 'ج', 'د'];
+
+  q.options.forEach((opt, i) => {
+    const div = document.createElement('div');
+    div.className = 'option';
+    div.innerHTML = `<span class="letter">${letters[i]}</span><span>${opt}</span>`;
+    div.onclick = () => selectAnswer(i, div);
+    optionsBox.appendChild(div);
+  });
+
+  nextBtn.textContent = (currentIndex === total - 1) ? 'عرض النتيجة 🎯' : 'التالي ➡';
+}
+
+function selectAnswer(chosenIndex, chosenDiv) {
+  if (answered) return;
+  answered = true;
+
+  const q = currentQuestions[currentIndex];
+  const optionDivs = optionsBox.querySelectorAll('.option');
+
+  optionDivs.forEach((div, i) => {
+    div.classList.add('disabled');
+    if (i === q.correct) div.classList.add('correct');
+    if (i === chosenIndex && i !== q.correct) div.classList.add('wrong');
+  });
+
+  const isCorrect = chosenIndex === q.correct;
+  if (isCorrect) score++;
+
+  userAnswers.push({
+    question: q.q,
+    chosen: q.options[chosenIndex],
+    correctAnswer: q.options[q.correct],
+    isCorrect: isCorrect,
+    explain: q.explain
+  });
+
+  feedbackBox.className = 'feedback show ' + (isCorrect ? 'ok' : 'no');
+  feedbackBox.innerHTML = isCorrect
+    ? `✅ <strong>إجابة صحيحة!</strong><br>${q.explain}`
+    : `❌ <strong>إجابة خاطئة.</strong> الإجابة الصحيحة: <strong>${q.options[q.correct]}</strong><br>${q.explain}`;
+
+  nextBtn.disabled = false;
+}
+
+function nextQuestion() {
+  if (!answered) return;
+  currentIndex++;
+  if (currentIndex < currentQuestions.length) {
+    renderQuestion();
+  } else {
+    showResult();
+  }
+}
+
+function showResult() {
+  quizScreen.classList.add('hidden');
+  resultScreen.classList.remove('hidden');
+
+  const total = currentQuestions.length;
+  const pct = Math.round((score / total) * 100);
+
+  document.getElementById('scoreNum').textContent = `${score}/${total}`;
+  document.getElementById('scorePct').textContent = `${pct}%`;
+
+  const circle = document.getElementById('scoreCircle');
+  let color, title, msg;
+  if (pct >= 80) {
+    color = 'linear-gradient(135deg, #11998e, #38ef7d)';
+    title = '🎉 ممتاز!';
+    msg = 'أداء رائع! أنت متمكن من مفاهيم الاقتصاد الجزئي.';
+  } else if (pct >= 50) {
+    color = 'linear-gradient(135deg, #f7971e, #ffd200)';
+    title = '👍 جيد';
+    msg = 'أداء جيد، لكن يمكنك التحسن بمراجعة الأسئلة الخاطئة.';
+  } else {
+    color = 'linear-gradient(135deg, #e52d27, #b31217)';
+    title = '📚 تحتاج للمراجعة';
+    msg = 'راجع المادة جيداً ثم أعد المحاولة، ستتحسن بلا شك!';
+  }
+  circle.style.background = color;
+  document.getElementById('resultTitle').textContent = title;
+  document.getElementById('resultMsg').textContent = msg;
+
+  const reviewBox = document.getElementById('reviewBox');
+  reviewBox.innerHTML = '<h3 style="color:#203a43; margin:20px 0 12px;">📋 مراجعة الإجابات</h3>';
+  userAnswers.forEach((ua, i) => {
+    const item = document.createElement('div');
+    item.className = 'review-item ' + (ua.isCorrect ? 'ok' : 'no');
+    item.innerHTML = `
+      <div class="q">${i + 1}. ${ua.question}</div>
+      <div class="a">إجابتك: <span style="color:${ua.isCorrect ? '#11998e' : '#e52d27'}">${ua.chosen}</span> ${ua.isCorrect ? '✅' : '❌'}</div>
+      ${!ua.isCorrect ? `<div class="a">الإجابة الصحيحة: <span style="color:#11998e">${ua.correctAnswer}</span></div>` : ''}
+      <div class="a" style="margin-top:6px; color:#666;">💡 ${ua.explain}</div>
+    `;
+    reviewBox.appendChild(item);
+  });
+}
+
+function restart() { startQuiz(currentLevel); }
+
+function goHome() {
+  quizScreen.classList.add('hidden');
+  resultScreen.classList.add('hidden');
+  startScreen.classList.remove('hidden');
+  currentLevel = null;
+  currentQuestions = [];
+  currentIndex = 0;
+  score = 0;
+}
+</script>
+</body>
+</html>
